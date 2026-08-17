@@ -1,0 +1,18 @@
+{
+  "name": "meridian-pharmacy",
+  "version": "0.4.1",
+  "private": true,
+  "description": "Online pharmacy storefront and dispensing back office",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

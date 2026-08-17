@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meridian Pharmacy — Dispensing System</title>
+<style>
+  :root {
+    --bg: #e9edf1;
+    --surface: #ffffff;
+    --line: #ccd6de;
+    --line-soft: #e4eaef;
+    --ink: #0f1f2b;
+    --muted: #5b7183;
+    --accent: #0a5a86;
+    --accent-soft: #e2eef5;
+    --rx: #62399b;
+    --rx-soft: #eee7f7;
+    --ctrl: #9c2a2a;
+    --ctrl-soft: #f7e6e6;
+    --warn: #8a5a0b;
+    --ok: #1a6647;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.5 ui-sans-serif, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+
+  /* ---------- chrome ---------- */
+  .m9 {
+    background: var(--ink); color: #fff; padding: 0 20px;
+    display: flex; align-items: center; gap: 14px; height: 52px;
+  }
+  .m9 b { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+  .m9 em {
+    font-style: normal; font-size: 10px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #8fa7ba; padding-left: 14px;
+    border-left: 1px solid #2d4354;
+  }
+  .m9 .sp { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .m9 .who { font-size: 12px; text-align: right; line-height: 1.3; }
+  .m9 .who span { display: block; color: #8fa7ba; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .m9 button {
+    background: transparent; border: 1px solid #3b556a; color: #cfdde7;
+    font: inherit; font-size: 12px; padding: 5px 11px; border-radius: 3px; cursor: pointer;
+  }
+  .m9 button:hover { border-color: #6f8ba1; color: #fff; }
+
+  nav { background: var(--surface); border-bottom: 1px solid var(--line); padding: 0 20px; display: flex; gap: 2px; }
+  nav a {
+    padding: 11px 15px; font-size: 13px; color: var(--muted); cursor: pointer;
+    border-bottom: 2px solid transparent; user-select: none; font-weight: 500;
+  }
+  nav a:hover { color: var(--ink); }
+  nav a.on { color: var(--accent); border-bottom-color: var(--accent); }
+  nav a i { font-style: normal; font-size: 11px; background: var(--accent); color: #fff;
+    border-radius: 9px; padding: 1px 6px; margin-left: 6px; }
+
+  main { padding: 22px 20px 60px; max-width: 1180px; margin: 0 auto; }
+  .grid { display: grid; grid-template-columns: 1fr 320px; gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+  .c4 { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; margin-bottom: 18px; }
+  .c4 > h3 {
+    margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--line-soft);
+    font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 650;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .c4 > h3 small { margin-left: auto; font-size: 11px; letter-spacing: 0; text-transform: none; font-weight: 400; }
+  .c4 .bd { padding: 16px; }
+
+  /* ---------- login ---------- */
+  .lg { max-width: 380px; margin: 8vh auto; }
+  .lg .c4 { margin: 0; }
+  .lg .bd > p { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+
+  label { display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+  input, select {
+    font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px;
+    background: #fff; color: var(--ink); width: 100%;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .fld { margin-bottom: 13px; }
+  .fr { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+
+  button.b1, button.b2 {
+    font: inherit; font-size: 13px; font-weight: 550; padding: 8px 15px;
+    border-radius: 3px; cursor: pointer; border: 1px solid var(--accent);
+  }
+  button.b1 { background: var(--accent); color: #fff; }
+  button.b1:hover { background: #084a6f; }
+  button.b2 { background: #fff; color: var(--accent); }
+  button.b2:hover { background: var(--accent-soft); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  button.sm { padding: 5px 10px; font-size: 12px; }
+
+  .keys { margin-top: 16px; border-top: 1px solid var(--line-soft); padding-top: 13px; }
+  .keys div { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0;
+    color: var(--muted); cursor: pointer; }
+  .keys div:hover { color: var(--accent); }
+  .keys b { font-weight: 500; }
+
+  /* ---------- tables ---------- */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--muted); padding: 9px 14px; border-bottom: 1px solid var(--line);
+    background: #f6f9fb; font-weight: 650; }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: #f8fbfc; }
+  .r { text-align: right; }
+
+  /* signature: schedule stripe encodes regulatory class */
+  td.st { border-left: 3px solid transparent; }
+  tr.sc-otc td.st { border-left-color: #b8c6d1; }
+  tr.sc-supplement td.st { border-left-color: #b8c6d1; }
+  tr.sc-medicine td.st { border-left-color: var(--rx); }
+  tr.sc-controlled td.st { border-left-color: var(--ctrl); }
+
+  .tag { display: inline-block; font-size: 10px; letter-spacing: 0.07em; text-transform: uppercase;
+    padding: 2px 7px; border-radius: 2px; font-weight: 650; }
+  .tag.rx { background: var(--rx-soft); color: var(--rx); }
+  .tag.ct { background: var(--ctrl-soft); color: var(--ctrl); }
+  .tag.ok { background: #e3f2eb; color: var(--ok); }
+  .tag.no { background: #f0f2f4; color: var(--muted); }
+  .tag.wn { background: #fbf0dc; color: var(--warn); }
+  .tag.hold { background: #fbf0dc; color: var(--warn); }
+  .tag.disp { background: #e3f2eb; color: var(--ok); }
+  .tag.rej { background: var(--ctrl-soft); color: var(--ctrl); }
+  .tag.rdy { background: var(--accent-soft); color: var(--accent); }
+
+  .pname { font-weight: 550; }
+  .psub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .stk { font-weight: 600; }
+  .stk.low { color: var(--warn); }
+  .stk.out { color: var(--ctrl); }
+
+  .qty { width: 62px; text-align: center; padding: 6px; }
+
+  /* ---------- basket ---------- */
+  .bk { position: sticky; top: 18px; }
+  .bk .ln { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
+  .bk .ln:last-of-type { border-bottom: 0; }
+  .bk .ln .g { flex: 1; }
+  .bk .ln .g small { display: block; color: var(--muted); font-size: 11px; }
+  .bk .ln .x { color: var(--muted); cursor: pointer; padding: 0 2px; }
+  .bk .ln .x:hover { color: var(--ctrl); }
+  .bk .tot { display: flex; justify-content: space-between; padding: 12px 0 14px;
+    border-top: 2px solid var(--ink); margin-top: 6px; font-weight: 650; font-size: 15px; }
+  .bk .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 18px 0; }
+  .bk button { width: 100%; }
+
+  /* ---------- misc ---------- */
+  .toast { position: fixed; right: 18px; bottom: 18px; max-width: 380px; background: var(--surface);
+    border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 3px;
+    padding: 12px 15px; box-shadow: 0 6px 22px rgba(15,31,43,.13); font-size: 13px;
+    display: none; z-index: 60; }
+  .toast b { display: block; font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 3px; }
+  .toast.good { border-left-color: var(--ok); }
+  .toast.bad { border-left-color: var(--ctrl); }
+
+  .empty2 { padding: 34px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+  .hide { display: none !important; }
+  .kv { display: grid; grid-template-columns: 130px 1fr; gap: 7px 16px; font-size: 13px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; }
+  .note { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="v0" class="lg">
+  <div class="c4">
+    <h3>Meridian Pharmacy · Sign in</h3>
+    <div class="bd">
+      <p>Dispensing and back-office system. Staff and patient access.</p>
+      <div class="fld"><label>Email</label><input id="e" type="email" value="john@example.com" autocomplete="username"></div>
+      <div class="fld"><label>Password</label><input id="p" type="password" value="Customer1!" autocomplete="current-password"></div>
+      <button class="b1" style="width:100%" onclick="doLogin()">Sign in</button>
+      <div class="keys">
+        <div onclick="fill('admin@meridian.test','Admin123!')"><b>Dana Okafor</b> <span>Admin</span></div>
+        <div onclick="fill('rita@meridian.test','Pharma123!')"><b>Rita Alvarez</b> <span>Pharmacist</span></div>
+        <div onclick="fill('john@example.com','Customer1!')"><b>John Bell</b> <span>Patient</span></div>
+        <div onclick="fill('maya@example.com','Customer1!')"><b>Maya Iqbal</b> <span>Patient</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" class="hide">
+  <div class="m9">
+    <b>Meridian Pharmacy</b><em>Dispensing System</em>
+    <div class="sp">
+      <div class="who"><span id="wr">—</span><div id="wn">—</div></div>
+      <button onclick="signOut()">Sign out</button>
+    </div>
+  </div>
+
+  <nav id="nv"></nav>
+
+  <main>
+    <!-- shop -->
+    <section id="t-shop" class="tab hide">
+      <div class="grid">
+        <div>
+          <div class="c4">
+            <h3>Catalogue <small id="csub"></small></h3>
+            <table><thead><tr>
+              <th style="width:44%">Product</th><th>Class</th><th class="r">Price</th>
+              <th class="r">Stock</th><th class="r" style="width:170px">Order</th>
+            </tr></thead><tbody id="cat"></tbody></table>
+          </div>
+        </div>
+        <div class="bk">
+          <div class="c4">
+            <h3>Basket</h3>
+            <div class="bd" id="bk"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- prescriptions -->
+    <section id="t-rx" class="tab hide">
+      <div class="c4">
+        <h3>Prescriptions <small id="rxsub"></small></h3>
+        <table><thead><tr>
+          <th>Reference</th><th>Patient</th><th>Product</th><th>Expires</th><th class="r">Status</th>
+        </tr></thead><tbody id="rx"></tbody></table>
+      </div>
+    </section>
+
+    <!-- orders -->
+    <section id="t-ord" class="tab hide">
+      <div class="c4">
+        <h3>Orders <small id="osub"></small></h3>
+        <table><thead><tr>
+          <th>Order</th><th>Patient</th><th style="width:30%">Items</th><th>Placed</th>
+          <th class="r">Total</th><th>Status</th><th class="r" id="acth"></th>
+        </tr></thead><tbody id="ord"></tbody></table>
+      </div>
+    </section>
+
+    <!-- stock -->
+    <section id="t-stk" class="tab hide">
+      <div class="c4">
+        <h3>Stock levels</h3>
+        <table><thead><tr>
+          <th style="width:44%">Product</th><th>Class</th><th class="r">Unit price</th>
+          <th class="r">On hand</th><th class="r">Status</th>
+        </tr></thead><tbody id="stk"></tbody></table>
+      </div>
+    </section>
+
+    <!-- directory -->
+    <section id="t-dir" class="tab hide">
+      <div class="c4">
+        <h3>Staff &amp; patients</h3>
+        <table><thead><tr>
+          <th>Name</th><th>Email</th><th>Role</th><th>Licence</th><th>Status</th><th class="r"></th>
+        </tr></thead><tbody id="dir"></tbody></table>
+      </div>
+      <div class="c4 hide" id="edbox">
+        <h3>Edit record <small id="edwho"></small></h3>
+        <div class="bd">
+          <div class="fr">
+            <div class="fld"><label>Name</label><input id="ed_n"></div>
+            <div class="fld"><label>Phone</label><input id="ed_ph"></div>
+          </div>
+          <div class="fld"><label>Address</label><input id="ed_ad"></div>
+          <div class="fr">
+            <div class="fld"><label>Role</label>
+              <select id="ed_r"><option value="customer">customer</option><option value="pharmacist">pharmacist</option><option value="admin">admin</option></select>
+            </div>
+            <div class="fld"><label>Status</label>
+              <select id="ed_a"><option value="true">Active</option><option value="false">Inactive</option></select>
+            </div>
+          </div>
+          <button class="b1" onclick="saveEdit()">Save record</button>
+          <button class="b2" onclick="closeEdit()">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- account -->
+    <section id="t-me" class="tab hide">
+      <div class="grid">
+        <div class="c4">
+          <h3>My details</h3>
+          <div class="bd">
+            <div class="fr">
+              <div class="fld"><label>Full name</label><input id="n"></div>
+              <div class="fld"><label>Phone</label><input id="ph"></div>
+            </div>
+            <div class="fld"><label>Address</label><input id="ad"></div>
+            <button class="b1" onclick="saveMe()">Save changes</button>
+            <p class="note">Contact details are used for dispensing and delivery.</p>
+          </div>
+        </div>
+        <div class="c4">
+          <h3>Account</h3>
+          <div class="bd">
+            <dl class="kv">
+              <dt>Email</dt><dd id="a_e"></dd>
+              <dt>Role</dt><dd id="a_r"></dd>
+              <dt>Account ID</dt><dd id="a_i"></dd>
+              <dt id="a_ll" class="hide">Licence</dt><dd id="a_lv" class="hide"></dd>
+              <dt>Status</dt><dd id="a_s"></dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="ts"><b id="tsh"></b><span id="tsb"></span></div>
+
+<script>
+var token=null, me=null, products=[], users=[], basket=[], tab='shop';
+
+function fill(a,b){ document.getElementById('e').value=a; document.getElementById('p').value=b; }
+
+function toast(head, msg, kind){
+  var t=document.getElementById('ts');
+  document.getElementById('tsh').textContent=head;
+  document.getElementById('tsb').textContent=msg;
+  t.className='toast '+(kind||'');
+  t.style.display='block';
+  clearTimeout(t._h); t._h=setTimeout(function(){ t.style.display='none'; },4500);
+}
+
+async function call(method, path, body){
+  var res = await fetch(path, {
+    method: method,
+    headers: Object.assign({'Content-Type':'application/json'}, token?{Authorization:'Bearer '+token}:{}),
+    body: body?JSON.stringify(body):undefined
+  });
+  var txt = await res.text();
+  return { status: res.status, data: txt?JSON.parse(txt):null };
+}
+
+var TABS = {
+  customer:   [['shop','Shop'],['rx','My prescriptions'],['ord','My orders'],['me','My details']],
+  pharmacist: [['ord','Dispensing'],['rx','Prescriptions'],['stk','Stock'],['me','My details']],
+  admin:      [['dir','Directory'],['ord','All orders'],['stk','Stock'],['rx','Prescriptions'],['me','My details']]
+};
+
+async function doLogin(){
+  var r = await call('POST','/api/auth/login',{
+    email: document.getElementById('e').value,
+    password: document.getElementById('p').value
+  });
+  if(r.status!==200){ toast('Sign in failed','Those details did not match an account.','bad'); return; }
+  token=r.data.token; me=r.data.user;
+  document.getElementById('v0').classList.add('hide');
+  document.getElementById('app').classList.remove('hide');
+  document.getElementById('wn').textContent=me.name;
+  document.getElementById('wr').textContent=me.role;
+
+  var nv=document.getElementById('nv'); nv.innerHTML='';
+  TABS[me.role].forEach(function(t,i){
+    var a=document.createElement('a');
+    a.textContent=t[1];
+    a.onclick=function(){ go(t[0]); };
+    a.id='nav-'+t[0];
+    nv.appendChild(a);
+    if(i===0) tab=t[0];
+  });
+  go(tab);
+}
+
+function signOut(){ call('POST','/api/auth/logout'); location.reload(); }
+
+function go(t){
+  tab=t;
+  document.querySelectorAll('.tab').forEach(function(s){ s.classList.add('hide'); });
+  document.querySelectorAll('nav a').forEach(function(a){ a.classList.remove('on'); });
+  document.getElementById('t-'+t).classList.remove('hide');
+  var n=document.getElementById('nav-'+t); if(n) n.classList.add('on');
+  if(t==='shop'||t==='stk') loadProducts();
+  if(t==='rx') loadRx();
+  if(t==='ord') loadOrders();
+  if(t==='dir') loadUsers();
+  if(t==='me') loadMe();
+}
+
+/* ---------- catalogue ---------- */
+function cls(p){
+  if(p.category==='controlled') return '<span class="tag ct">Controlled</span>';
+  if(p.requiresPrescription)   return '<span class="tag rx">Prescription</span>';
+  if(p.category==='supplement')return '<span class="tag no">Supplement</span>';
+  return '<span class="tag no">Pharmacy</span>';
+}
+function stkCell(p){
+  var c = p.stock===0?'out':(p.stock<=5?'low':'');
+  return '<span class="stk '+c+'">'+p.stock+'</span>';
+}
+
+async function loadProducts(){
+  var r = await call('GET','/api/products');
+  products = r.data;
+  var low = products.filter(function(p){return p.stock<=5;}).length;
+
+  var cat=document.getElementById('cat');
+  if(cat){
+    document.getElementById('csub').textContent = products.length+' products';
+    cat.innerHTML = products.map(function(p){
+      return '<tr class="sc-'+p.category+'">'+
+        '<td class="st"><div class="pname">'+p.name+'</div>'+
+          '<div class="psub">'+(p.requiresPrescription?'Requires a valid prescription':'Available without prescription')+'</div></td>'+
+        '<td>'+cls(p)+'</td>'+
+        '<td class="r num">'+p.price.toFixed(2)+'</td>'+
+        '<td class="r">'+stkCell(p)+'</td>'+
+        '<td class="r">'+(p.stock===0
+          ? '<span class="tag wn">Out of stock</span>'
+          : '<input class="qty" id="q_'+p.id+'" type="number" value="1"> '+
+            '<button class="b2 sm" onclick="add(\''+p.id+'\')">Add</button>')+
+        '</td></tr>';
+    }).join('');
+  }
+
+  var stk=document.getElementById('stk');
+  if(stk){
+    stk.innerHTML = products.map(function(p){
+      var s = p.stock===0 ? '<span class="tag ct">Out of stock</span>'
+            : p.stock<=5  ? '<span class="tag wn">Low</span>'
+            :               '<span class="tag ok">In stock</span>';
+      return '<tr class="sc-'+p.category+'">'+
+        '<td class="st"><div class="pname">'+p.name+'</div><div class="psub">'+p.id+'</div></td>'+
+        '<td>'+cls(p)+'</td><td class="r num">'+p.price.toFixed(2)+'</td>'+
+        '<td class="r">'+stkCell(p)+'</td><td class="r">'+s+'</td></tr>';
+    }).join('');
+  }
+  if(low && tab==='stk') toast('Stock notice', low+' product(s) at or below reorder level.');
+  drawBasket();
+}
+
+/* ---------- basket ---------- */
+function add(id){
+  var el=document.getElementById('q_'+id);
+  var q=Number(el.value);
+  var p=products.find(function(x){return x.id===id;});
+  var ex=basket.find(function(b){return b.productId===id;});
+  if(ex) ex.quantity=q; else basket.push({productId:id, quantity:q, name:p.name, price:p.price});
+  drawBasket();
+}
+function drop(id){ basket=basket.filter(function(b){return b.productId!==id;}); drawBasket(); }
+
+function drawBasket(){
+  var el=document.getElementById('bk'); if(!el) return;
+  if(!basket.length){ el.innerHTML='<div class="empty">Nothing in the basket yet.</div>'; return; }
+  var total=basket.reduce(function(s,b){ return s + b.price*b.quantity; },0);
+  el.innerHTML = basket.map(function(b){
+    return '<div class="ln"><div class="g">'+b.name+
+      '<small>'+b.quantity+' &times; '+b.price.toFixed(2)+'</small></div>'+
+      '<div class="num">'+(b.price*b.quantity).toFixed(2)+'</div>'+
+      '<div class="x" onclick="drop(\''+b.productId+'\')">&times;</div></div>';
+  }).join('')
+  + '<div class="tot"><span>Total</span><span class="num">'+total.toFixed(2)+'</span></div>'
+  + '<button class="b1" onclick="checkout()">Place order</button>';
+}
+
+async function checkout(){
+  var r = await call('POST','/api/orders',{
+    items: basket.map(function(b){ return {productId:b.productId, quantity:b.quantity}; })
+  });
+  if(r.status===201){
+    toast('Order placed',
+      r.data.status==='awaiting_check'
+        ? r.data.id+' · '+r.data.total.toFixed(2)+' — held for a pharmacist to check your prescription.'
+        : r.data.id+' · '+r.data.total.toFixed(2)+' — ready to collect.',
+      'good');
+    basket=[]; loadProducts();
+  } else {
+    toast('Order not placed', r.data && r.data.error ? r.data.error : 'Something went wrong.', 'bad');
+    loadProducts();
+  }
+}
+
+/* ---------- prescriptions ---------- */
+async function loadRx(){
+  var r = await call('GET','/api/prescriptions');
+  if(r.status!==200){ document.getElementById('rx').innerHTML='<tr><td colspan="5" class="empty2">'+r.data.error+'</td></tr>'; return; }
+  if(!products.length){ var pr=await call('GET','/api/products'); products=pr.data; }
+  if(!users.length && me.role==='admin'){ var ur=await call('GET','/api/users'); if(ur.status===200) users=ur.data; }
+  document.getElementById('rxsub').textContent = r.data.length+' on file';
+  document.getElementById('rx').innerHTML = r.data.length ? r.data.map(function(x){
+    var p=products.find(function(z){return z.id===x.productId;});
+    var t = x.status==='valid' ? '<span class="tag ok">Valid</span>' : '<span class="tag ct">Expired</span>';
+    return '<tr><td class="num">'+x.id+'</td><td>'+nameOf(x.patientId)+'</td>'+
+      '<td>'+(p?p.name:x.productId)+'</td><td class="num">'+x.expiresAt+'</td><td class="r">'+t+'</td></tr>';
+  }).join('') : '<tr><td colspan="5" class="empty2">No prescriptions on file.</td></tr>';
+}
+function nameOf(id){
+  if(me && me.id===id) return me.name;
+  var u=users.find(function(x){return x.id===id;});
+  return u?u.name:id;
+}
+
+/* ---------- orders ---------- */
+var ST = {
+  awaiting_check: ['hold','Awaiting check'],
+  ready:          ['rdy','Ready to collect'],
+  dispensed:      ['disp','Dispensed'],
+  rejected:       ['rej','Rejected']
+};
+
+async function loadOrders(){
+  var r = await call('GET','/api/orders');
+  if(r.status!==200){ document.getElementById('ord').innerHTML='<tr><td colspan="7" class="empty2">'+r.data.error+'</td></tr>'; return; }
+  if(!users.length && me.role==='admin'){ var ur=await call('GET','/api/users'); if(ur.status===200) users=ur.data; }
+
+  var held = r.data.filter(function(o){ return o.status==='awaiting_check'; }).length;
+  document.getElementById('osub').textContent = me.role==='customer'
+    ? r.data.length+' placed'
+    : held+' awaiting check · '+r.data.length+' total';
+  document.getElementById('acth').textContent = me.role==='customer' ? '' : 'Action';
+
+  document.getElementById('ord').innerHTML = r.data.length ? r.data.slice().reverse().map(function(o){
+    var items=o.lines.map(function(l){ return l.quantity+' &times; '+l.name; }).join('<br>');
+    var s = ST[o.status] || ['no', o.status];
+    var by = o.checkedBy ? '<div class="psub">by '+nameOf(o.checkedBy)+'</div>' : '';
+    var act = '';
+    if(me.role!=='customer'){
+      act = o.status==='awaiting_check'
+        ? '<button class="b1 sm" onclick="check(\''+o.id+'\',\'dispense\')">Dispense</button> '+
+          '<button class="b2 sm" onclick="check(\''+o.id+'\',\'reject\')">Reject</button>'
+        : '<span class="psub">&mdash;</span>';
+    }
+    return '<tr><td class="num">'+o.id+'</td><td>'+nameOf(o.userId)+'</td><td>'+items+'</td>'+
+      '<td class="num">'+new Date(o.createdAt).toLocaleString()+'</td>'+
+      '<td class="r num">'+o.total.toFixed(2)+'</td>'+
+      '<td><span class="tag '+s[0]+'">'+s[1]+'</span>'+by+'</td>'+
+      (me.role==='customer'?'':'<td class="r">'+act+'</td>')+'</tr>';
+  }).join('') : '<tr><td colspan="7" class="empty2">No orders yet.</td></tr>';
+}
+
+async function check(id, decision){
+  var r = await call('POST','/api/orders/'+id+'/check',{ decision: decision });
+  if(r.status===200){
+    toast(decision==='reject'?'Order rejected':'Order dispensed',
+          r.data.id+' is now '+(ST[r.data.status]?ST[r.data.status][1].toLowerCase():r.data.status)+'.',
+          decision==='reject'?'bad':'good');
+    loadOrders();
+  } else {
+    toast('Not updated', (r.data && r.data.error) || 'Failed.', 'bad');
+  }
+}
+
+/* ---------- directory ---------- */
+async function loadUsers(){
+  var r = await call('GET','/api/users');
+  if(r.status!==200){ document.getElementById('dir').innerHTML='<tr><td colspan="6" class="empty2">'+r.data.error+'</td></tr>'; return; }
+  users=r.data;
+  document.getElementById('dir').innerHTML = users.map(function(u){
+    var st = u.active ? '<span class="tag ok">Active</span>' : '<span class="tag no">Inactive</span>';
+    return '<tr><td class="pname">'+u.name+'</td><td>'+u.email+'</td><td>'+u.role+'</td>'+
+      '<td class="num">'+(u.licenceNumber||'—')+'</td><td>'+st+'</td>'+
+      '<td class="r"><button class="b2 sm" onclick="openEdit(\''+u.id+'\')">Edit</button></td></tr>';
+  }).join('');
+}
+var editing=null;
+function openEdit(id){
+  editing=users.find(function(u){return u.id===id;});
+  document.getElementById('edwho').textContent=editing.name+' · '+editing.id;
+  document.getElementById('ed_n').value=editing.name;
+  document.getElementById('ed_ph').value=editing.phone;
+  document.getElementById('ed_ad').value=editing.address;
+  document.getElementById('ed_r').value=editing.role;
+  document.getElementById('ed_a').value=String(editing.active);
+  document.getElementById('edbox').classList.remove('hide');
+}
+function closeEdit(){ document.getElementById('edbox').classList.add('hide'); editing=null; }
+async function saveEdit(){
+  var r = await call('PATCH','/api/users/'+editing.id,{
+    name: document.getElementById('ed_n').value,
+    phone: document.getElementById('ed_ph').value,
+    address: document.getElementById('ed_ad').value,
+    role: document.getElementById('ed_r').value,
+    active: document.getElementById('ed_a').value==='true'
+  });
+  if(r.status===200){ toast('Record saved', r.data.name+' updated.','good'); closeEdit(); loadUsers(); }
+  else toast('Not saved', r.data.error||'Update failed.','bad');
+}
+
+/* ---------- account ---------- */
+async function loadMe(){
+  var r = await call('GET','/api/users/me');
+  if(r.status!==200) return;
+  me=r.data;
+  document.getElementById('n').value=me.name;
+  document.getElementById('ph').value=me.phone;
+  document.getElementById('ad').value=me.address;
+  document.getElementById('a_e').textContent=me.email;
+  document.getElementById('a_r').textContent=me.role;
+  document.getElementById('a_i').textContent=me.id;
+  document.getElementById('a_s').innerHTML=me.active?'<span class="tag ok">Active</span>':'<span class="tag no">Inactive</span>';
+  if(me.licenceNumber){
+    document.getElementById('a_ll').classList.remove('hide');
+    document.getElementById('a_lv').classList.remove('hide');
+    document.getElementById('a_lv').textContent=me.licenceNumber;
+  }
+}
+async function saveMe(){
+  var r = await call('PATCH','/api/users/'+me.id,{
+    name: document.getElementById('n').value,
+    phone: document.getElementById('ph').value,
+    address: document.getElementById('ad').value
+  });
+  toast(r.status===200?'Details saved':'Not saved',
+        r.status===200?'Your contact details have been updated.':(r.data.error||'Update failed.'),
+        r.status===200?'good':'bad');
+}
+
+document.getElementById('p').addEventListener('keydown',function(ev){ if(ev.key==='Enter') doLogin(); });
+</script>
+</body>
+</html>
