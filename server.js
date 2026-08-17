@@ -29,7 +29,7 @@ function createServer() {
 }
 
 if (require.main === module) {
-  const port = process.env.PORT || 3002;
+  const port = process.env.PORT || 3000;
   createServer().listen(port, () => {
     console.log(`Meridian Pharmacy running at http://localhost:${port}`);
   });
